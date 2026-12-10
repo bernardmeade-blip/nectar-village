@@ -4,7 +4,7 @@ A self-contained HTML5 Canvas pixel-art animation depicting an office floor abov
 
 ## Running Locally
 
-Open [`Nectar-Village-v1.3.html`](./Nectar-Village-v1.3.html) directly in any modern web browser—no build step or external dependencies required.
+Open [`index.html`](./index.html) directly in any modern web browser—no build step or external dependencies required.
 
 ## What's Inside
 
