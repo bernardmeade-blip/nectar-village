@@ -1,0 +1,24 @@
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and build output (if tooling is added later)
+node_modules/
+dist/
+build/
+.cache/
+*.log
+
+# OS-generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editor and IDE folders
+.vscode/
+.idea/
+*.swp
+*.swo
