@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nectar Village • 1.3</title>
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nectar Village • 1.4</title>
 <style>body{margin:0;background:#101b29;display:grid;place-items:center;height:100dvh;overflow:hidden}canvas{width:min(100vw,177.7778vh);image-rendering:pixelated}nav{position:fixed;bottom:3%;background:#112131ee;padding:7px;border-radius:12px;transition:opacity .4s}button{color:#fff;background:#294458;border:none;border-radius:7px;padding:9px;margin:2px;cursor:pointer}button:hover{background:#247674}</style>
 <canvas width="960" height="540" aria-label="Nectar Village animated office and underground cloud services"></canvas>
 <nav><button id=p>Pause</button><button id=s>1×</button><button id=n>Night</button><button id=f>Full screen</button></nav>
@@ -38,11 +38,82 @@ x=Math.round(x);y=Math.round(y);r(x-14,y-3,31,5,'#08172388');r(x-11,y-7,23,7,'#0
 y+=Math.round(sin(t*5+i));let a=i%4?gold:'#ec8351';box(x-11,y-19,22,13,'#ffe897',a,'#ad542c',3);r(x-8,y-28,17,10,a);r(x-10,y-26,21,10,a);r(x-8,y-25,17,7,ink);for(let j of [-4,4])r(x+j,y-24,3,sin(t*3+i)>.95?1:4,mint);r(x,y-33,2,6,'#718ea3');r(x-1,y-34,4,3,mint);r(x-14,y-15,5,7,'#88a3a9');r(x+10,y-15,5,7,'#88a3a9');r(x-5,y-13,11,4,ink);r(x-4,y-12,7,2,mint);if(load){box(x+12,y-15,14,13,'#ffe5a5','#d28a45','#95522e',4);r(x+18,y-15,3,13,cream)}
 }
 const desks=[246,341,436,531,626,721],mix=(a,b,u)=>a+(b-a)*Math.max(0,Math.min(1,u));
+// A service day starts at 07:00 and continues through the following night.
+function calendar(time) {
+ const elapsed = time * 6 + 210;
+ const day = Math.floor(elapsed / 1440);
+ const minute = 420 + elapsed % 1440;
+ return { day, minute, clock: minute % 1440 };
+}
+const tablePlaces = [[48,179],[78,179],[108,179],[138,179],[168,179],
+ [48,246],[78,246],[108,246],[138,246],[168,246],[25,212],[192,212]];
+function visit(person, minute, start, end, destination, transit=14) {
+ if (minute < start || minute > end) return;
+ const amount = Math.min(1,(minute-start)/transit,(end-minute)/transit);
+ person[0]=mix(person[0],destination[0],amount);
+ person[1]=mix(person[1],destination[1],amount);
+ person[3]=amount<1; person[5]=false;
+}
+function office(day,minute) {
+ const staff=[];
+ for (let i=0;i<12;i++) {
+  const rank=(i*5+day*7)%12;
+  const arrival=510+rank*5;
+  const late=day%3===0 && i===day%6;
+  const finish=late?1130+(day%4)*12:990+((rank*7)%12)*5;
+  if(minute<arrival || minute>=finish)continue;
+  const desk=desks[i%6], home=[desk,i<6?198:244];
+  const person=[...home,i,false,false,i<6];
+  const travel=18;
+  if(minute<arrival+travel||minute>finish-travel){
+   const u=Math.min(1,(minute-arrival)/travel,(finish-minute)/travel);
+   person[0]=mix(916,desk,u);person[1]=mix(166,home[1],u);person[3]=true;person[5]=false;
+  }else if(minute<1050){
+   const coffee=550+(i%4)*13;
+   visit(person,minute,coffee,coffee+32,[64+30*(i%4),180+44*(i%2)],10);
+   if(i%3===day%3)visit(person,minute,614,666,[desks[2]+[-42,-12,18,47][Math.floor(i/3)],216]);
+   visit(person,minute,685,748,tablePlaces[i],16);
+   const lunch=750+(i%3)*10;
+   visit(person,minute,lunch,lunch+60,tablePlaces[(i+5)%12]);
+   if(i%3===(day+1)%3)visit(person,minute,846,902,[desks[4]+[-42,-12,18,47][Math.floor(i/3)],216]);
+   visit(person,minute,915+i%4*6,960+i%4*6,[790+(i%4)*30,180+Math.floor(i/4)*31],13);
+  }
+  staff.push(person);
+ }
+ // Reserve a clear sprite footprint, giving seated workers first choice.
+ const placed=[];
+ for(const person of staff.slice().sort((a,b)=>Number(b[5])-Number(a[5])||a[2]-b[2])){
+  const [x,y]=person;
+  const clear=(X,Y)=>placed.every(other=>Math.abs(X-other[0])>=25||Math.abs(Y-other[1])>=40);
+  if(!clear(x,y)){
+   let found=false;
+   for(let radius=2;radius<960&&!found;radius+=2){
+    for(let step=0;step<16;step++){
+     const angle=step*Math.PI/8+person[2]*.41;
+     const X=Math.max(25,Math.min(926,x+radius*Math.cos(angle)));
+     const Y=Math.max(165,Math.min(249,y+radius*Math.sin(angle)));
+     if(clear(X,Y)){person[0]=X;person[1]=Y;found=true;break}
+    }
+   }
+  }
+  placed.push(person);
+ }
+ return staff;
+}
+function nightVisit(day,minute,id) {
+ const party=day%5===0;
+ if(!party&&(day%3!==2||id!==(day*3)%14))return 0;
+ const start=party?1330+id*2:1300, end=party?1510+id*2:1370;
+ return Math.max(0,Math.min(1,(minute-start)/22,(end-minute)/22));
+}
 function frame(){
-let D=(t+35)%240,dark=Math.max(0,Math.min(1,(D-148)/18,(235-D)/15)),people=[];n.textContent=D>163?"Morning":"Night";
+const {day,minute,clock}=calendar(t),people=office(day,minute);
+const dark=minute>=1050||minute<510?1:0;
+const nightBots=[];
+n.textContent=dark?'Morning':'Night';
 r(0,0,960,540,'#112333');r(0,0,960,33,'#152c3c');
 for(let j=0;j<3;j++)r(20+j*7,17-j*4,5,8+j*4,[gold,'#f69255',mint][j]);
-label(128,23,'NECTAR VILLAGE',cream,18);let m=F((D*6+420)%1440);label(895,22,String(F(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),cream,16);label(784,21,D>165||D<5?'NIGHT SHIFT':D<30?'ARRIVALS':D<60?'MORNING':D<110?'AFTERNOON':'EVENING',mint,11);
+label(128,23,'NECTAR VILLAGE',cream,18);let m=F(clock);label(895,22,String(F(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),cream,16);label(784,21,dark?(people.length?'LATE SHIFT':'NIGHT SHIFT'):minute<570?'ARRIVALS':minute<750?'MORNING':minute<830?'LUNCH':minute<990?'AFTERNOON':'HOME TIME',mint,11);
 r(12,38,936,222,'#a75e43');r(20,43,920,102,'#efbc84');
 for(let x=20;x<940;x+=9)r(x,43,1,102,'#de9c69');
 for(let x of [203,339,475,611,747]){r(x,49,127,87,'#764437');r(x+4,53,119,78,'#95d8e4');for(let j=0;j<9;j++){let h=12+F(25*(1+sin(x+j*37))/2);r(x+5+j*13,131-h,13,h,'#71adba');r(x+7+j*13,134-h,4,5,cream)}for(let j=0;j<6;j++){let u=x+10+j*19;r(u,108+sin(j+x)*5,16,23,j%2?'#68985d':'#80ad65')}r(x+61,51,5,82,cream);r(x+3,80,121,4,cream);box(x-3,135,130,5,cream,wood,'#995332',4)}
@@ -55,16 +126,10 @@ r(896,72,40,80,'#593e39');r(900,76,32,76,'#874f3c');r(904,84,24,35,'#aad7ce');r(
 for(let x of desks){box(x-35,166,72,21,'#ffdc9f',wood,'#934633',12);r(x-32,170,65,13,'#ce8052');r(x-3,147,6,12,ink);r(x-18,133,36,21,ink);r(x-15,136,30,15,blue);for(let j=0;j<4;j++)r(x-12,138+j*3,5+F(11*Math.abs(sin(j+x+t))),1,j%2?mint:cream);r(x-13,161,27,4,'#735952');r(x+24,152,7,8,cream)}
 box(47,205,106,12,'#ffe0a3',wood,'#914535',19);for(let x of [52,145])r(x,217,5,16,wood);plant(32,240);plant(925,242);
 let pulses=[],jobs=[],robots=[];
-for(let i=0;i<12;i++){
-let k=i%6,x=desks[k],y=i<6?195:238,period=33+i*1.7,u=(t+i*11)%period,tx=[86,803,851,123,765,180][(i+F((t+i*11)/period))%6],ty=tx<150?174:tx>780?187:229;
-let q=Math.min(1,u/6,(period-8-u)/6);q=Math.max(0,q);
-if(D>60&&D<87&&i%2===0){q=Math.min(1,(D-60)/7,(87-D)/7);tx=770+k*23;ty=197+(i>=6?30:0)}
-let walk=q>0&&q<1,xx=mix(x,tx,q),yy=mix(y,ty,q),work=q===0&&i<6;
-if(D<12+i||D>137+i){let v=Math.max((12+i-D)/10,(D-137-i)/10);if(v>=1)continue;xx=mix(x,916,v);yy=mix(y,166,v);walk=true;work=false}
-people.push([xx,yy,i,walk,tx<150&&q>.1,work]);if(work&&u>period-8){
-let age=u-period+8,id=k+6*(F((t+i*11)/period)%2);
-jobs[id]=age;pulses.push([x,age/5,id]);if(age>=2.5)pulses.push([x,(age-2.5)/5,id])
-}
+for(const person of people){
+ if(!person[5])continue;
+ const k=person[2]%6,cycle=t+person[2]*3,age=cycle%16,id=k+6*(F(cycle/16)%2);
+ if(age<8){jobs[id]=age;pulses.push([desks[k],age/5,id]);if(age>=2.5)pulses.push([desks[k],(age-2.5)/5,id])}
 }
 r(12,258,936,276,'#102635');for(let j=0;j<3;j++){r(19,264+j*6,922,4,'#456474');r(19,264+j*6,922,1,'#71949a');for(let x=30;x<940;x+=47)r(x,263+j*6,6,6,ink)}
 for(let row=0;row<2;row++){let y=354+row*121;r(19,y-3,922,57,'#285064');for(let j=0;j<6;j++)r(19,y+j*10,922,1,'#326073');for(let x=20;x<940;x+=38)r(x,y,1,53,'#1d4155');
@@ -72,6 +137,15 @@ for(let j=0;j<6;j++)station(row*6+j,97+153*j,y);
 r(20,y+39,920,15,'#091f30');for(let j=0;j<91;j++)r(23+j*10+F(t*52)%10,y+41,6,10,'#496778');for(let j=0;j<7;j++){let x=25+(j*132+t*52+row*60)%893;box(x,y+38,19,13,'#ffdfa6','#cc884c','#925237',5);r(x+7,y+38,4,13,cream)}
 for(let j=0;j<7;j++){let x=91+j*129+sin(t*2.6*(j===5&&!row?.24:.55)+j*17+row)*(j===5&&!row?16:57);let job=j<6?jobs[row*6+j]||0:0;
 if(job>3){let dest=97+153*j;x=mix(x,dest,(job-3)/2);if(job>5)x=mix(dest,dest+(j===5?-153:153),(job-5)/3)}
+const id=row*7+j, ascent=people.length?0:nightVisit(day,minute,id);
+if(ascent>0){
+ const floorY=y+22+j%2*13;
+ const X=mix(x,910,ascent*3),Y=mix(floorY,224,(ascent-.33)*3);
+ const target=day%5===0?75+id*60:98;
+ const upperX=mix(X,target+12*sin(t*2+id),(ascent-.66)*3);
+ const upperY=mix(Y,213+22*(id%2)+5*sin(t*5+id),(ascent-.66)*3);
+ nightBots.push([upperX,upperY,id]);continue;
+}
 robots.push([x,y+22+j%2*13,row]);bot(x,y+22+j%2*13,j+row,job>5||j%2&&sin(t+j)>-.3)}}
 // Short antenna-to-antenna exchanges, one per pair.
 let linked=new Set();
@@ -123,10 +197,10 @@ for(let [x,u,k] of pulses){
 c.restore();
 people.sort((a,b)=>a[1]-b[1]).forEach(a=>human(...a));
 // Neighbours take turns speaking while they are standing together.
-let idle=people.filter(a=>!a[3]&&!a[5]),used=new Set();
+let idle=people.filter(a=>!a[5]),used=new Set();
 for(let a of idle){
  if(used.has(a))continue;
- let group=idle.filter(b=>!used.has(b)&&(a===b||Math.hypot(a[0]-b[0],a[1]-b[1])>15)&&Math.hypot(a[0]-b[0],a[1]-b[1])<36);
+ let group=idle.filter(b=>!used.has(b)&&(a===b||Math.hypot(a[0]-b[0],a[1]-b[1])>15)&&Math.hypot(a[0]-b[0],a[1]-b[1])<49);
  if(group.length<2)continue;
  group.forEach(b=>used.add(b));
  let beat=t/1.85+a[2]*.21;if(beat%1>.82)continue;
@@ -135,9 +209,36 @@ for(let a of idle){
  r(x-9,y+3,19,8,'#fffbed');r(x-7,y+1,15,12,'#fffbed');r(x-4,y+12,3,4,'#fffbed');
  for(let j=0;j<3;j++)r(x-5+j*5,y+6-(F(t*5)%3===j?2:0),2,2,blue)
 }
-r(15,40,930,218,'rgba(13,26,56,'+dark*.87+')');
+if(dark){
+ c.save();c.beginPath();c.rect(15,40,930,218);
+ const lateDesk=people.length?desks[people[0][2]%6]:null;
+ if(lateDesk!==null){c.moveTo(lateDesk+68,175);c.arc(lateDesk,175,68,0,2*Math.PI)}
+ c.clip('evenodd');r(15,40,930,218,'rgba(13,26,56,.87)');c.restore();
+ if(lateDesk!==null){
+  const shade=c.createRadialGradient(lateDesk,175,6,lateDesk,175,68);
+  shade.addColorStop(0,'#ffd77922');shade.addColorStop(1,'rgba(13,26,56,.87)');
+  c.fillStyle=shade;c.beginPath();c.arc(lateDesk,175,68,0,2*Math.PI);c.fill();
+ }
+}
+if(nightBots.length && day%5===0 && minute>=1380 && minute<1510){
+ const dancing=minute<1470;
+ const fraction=dancing?1:Math.max(0,(1510-minute)/40);
+ for(let i=0;i<Math.floor(72*fraction);i++){
+  let x=40+(i*103)%862,y=242+(i*7)%11;
+  if(dancing)y=150+((i*37+t*25)%100);
+  r(x,y,4,2,cols[i%12]);
+ }
+ if(dancing)for(let i=0;i<5;i++)lamp(110+i*180+30*sin(t+i),175,cols[(day+i)%12]+'88',55);
+}
+for(const [x,y,id] of nightBots){
+ bot(x,y,id,false);
+ if(day%5===0 && minute>=1470 && minute<1510){
+  r(x+12,y-11,3,13,'#ab885e');r(x+8,y+1,12,4,'#ecc975')
+ }
+}
+
 }
 function loop(now){if(now-last>=40){if(!paused)t+=Math.min(.15,(now-last)/1000)*speed;last=now;frame()}requestAnimationFrame(loop)}loop(0);
 let timer;function show(){nav.style.opacity=1;nav.style.pointerEvents='auto';document.body.style.cursor='';clearTimeout(timer);timer=setTimeout(()=>{nav.style.opacity=0;nav.style.pointerEvents='none';document.body.style.cursor='none'},2500)}
-onpointermove=onpointerdown=show;show();p.onclick=()=>{paused=!paused;p.textContent=paused?'Play':'Pause'};s.onclick=()=>{speed=speed===1?3:speed===3?8:1;s.textContent=speed+'×'};n.onclick=()=>{t=(t+35)%240>163?0:150;frame()};f.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();onkeydown=e=>{if(e.code==='Space'){e.preventDefault();p.click()}if(e.key==='f')f.click();show()}
+onpointermove=onpointerdown=show;show();p.onclick=()=>{paused=!paused;p.textContent=paused?'Play':'Pause'};s.onclick=()=>{speed=speed===1?3:speed===3?8:1;s.textContent=speed+'×'};n.onclick=()=>{const {day,minute}=calendar(t);t=((minute>=1050||minute<510?(day+1)*1440+630:day*1440+1385)-630)/6;frame()};f.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();onkeydown=e=>{if(e.code==='Space'){e.preventDefault();p.click()}if(e.key==='f')f.click();show()}
 </script>
