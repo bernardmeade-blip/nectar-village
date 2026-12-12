@@ -19,3 +19,7 @@ Move the mouse or tap the screen to reveal the bottom control bar (auto-hides af
 - **1× / 3× / 8×** — cycle simulation speed
 - **Night / Morning** — jump between daytime and night shift
 - **Full screen** (or `f`) — toggle fullscreen mode
+
+## Simulation checks
+
+Run `node tests/simulation.cjs` to check furniture-aware walking routes across six simulated days, workstation seating, the whiteboard meeting/write/erase cycle, frame drawing and the main controls. The checks also cover parcel conservation, robot ownership, inbound/outbound transfers and uncollected conveyor traffic.
