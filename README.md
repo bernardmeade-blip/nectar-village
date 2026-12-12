@@ -8,7 +8,7 @@ Open [`index.html`](./index.html) directly in any modern web browser—no build 
 
 ## What's Inside
 
-- **Office Floor**: 12 animated staff members cycling through arrivals, desk work, coffee breaks, conversations, and evening departures with a full day/night cycle.
+- **Office Floor**: 10 animated staff members cycling through arrivals, desk work, coffee breaks, conversations, and evening departures with a full day/night cycle.
 - **Underground Cloud Services**: 12 animated service stations (`Keystone`, `Nova`, `Neutron`, `Cinder`, `Swift`, `Barbican`, `Glance`, `Octavia`, `Magnum`, `RabbitMQ`, `MariaDB`, `Prometheus`), conveyor belts, worker bots, and live signal pulses routed from desks to services.
 
 ## Controls

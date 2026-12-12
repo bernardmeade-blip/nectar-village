@@ -27,15 +27,15 @@ for (let day = 0; day < 6; day++) for (let minute = 420; minute < 1860; minute++
   for (const person of office(day, minute)) {
     assert.ok(clearFloor(person[0], person[1]), 'Worker footprint must avoid furniture: '+[day,minute,person]);
     if (person[6]) {
-      assert.equal(person[0], desks[person[2] % 6]);
-      assert.equal(person[1], person[2] < 6 ? 198 : 250);
+      assert.equal(person[0], desks[person[2] % 5]);
+      assert.equal(person[1], person[2] < 5 ? 198 : 250);
     }
   }
 }
 // Exercise the actual crowd-adjusted commutes, not just route-planner outputs.
-for(let day=0;day<3;day++)for(let id=0;id<12;id++){
- const rank=(id*5+day*7)%12,arrival=510+rank*5;
- const late=day%3===0&&id===day%6,finish=late?1130+(day%4)*12:990+((rank*7)%12)*5;
+for(let day=0;day<3;day++)for(let id=0;id<10;id++){
+ const rank=(id*3+day*7)%10,arrival=510+rank*5;
+ const late=day%3===0&&id===day%5,finish=late?1130+(day%4)*12:990+((rank*7)%10)*5;
  for(const start of [arrival,finish-18]){
   let previous=null;
   for(let step=0;step<90;step++){
@@ -45,7 +45,7 @@ for(let day=0;day<3;day++)for(let id=0;id<12;id++){
    assert.ok(!(P[0]>=201&&P[0]<=775&&P[1]>=140&&P[1]<=196),'Commute intersects back desks or legs');
    assert.ok(!(P[0]>=201&&P[0]<=775&&P[1]>=251&&P[1]<=269),'Commute intersects front desks');
    if(previous)assert.ok(clearSegment(previous,P),'Crowd adjustment cuts through furniture between frames');
-   if(person[3])assert.ok(P[0]>=899.99||Math.abs(P[1]-216)<.001||Math.abs(P[0]-desks[id%6])<.001,'Commute stays in the corridor, aisle or assigned seat approach');
+   if(person[3])assert.ok(P[0]>=899.99||Math.abs(P[1]-216)<.001||Math.abs(P[0]-desks[id%5])<.001,'Commute stays in the corridor, aisle or assigned seat approach');
    previous=P;
   }
  }
@@ -65,7 +65,7 @@ assert.equal(whiteboardState(966).marks, 0);
 assert.equal(whiteboardState(1100).marks, 0);
 for (let day = 0; day < 6; day++) {
   const attendees = office(day, 940).filter(a => a[2]%3 === day%3);
-  assert.equal(attendees.length, 4);
+  assert.equal(attendees.length, day%3===0?4:3);
   assert.ok(attendees.every(a => !a[6] && a[0]>=790 && a[0]<=880 && a[1]===178));
 }
 // Follow real parcel ownership through inbound and outbound robot transfers.
