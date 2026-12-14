@@ -14,6 +14,7 @@ let pose,parts;
 function robotBody(x,y,z){pose={x,y,z};}
 function box(){parts++;}
 const previous=[],attendees=new Set(),riders=new Set();
+const ranges=Array.from({length:12},()=>({left:Infinity,right:-Infinity}));
 let lastHeight=0;
 for(let tick=11700;tick<=18000;tick++){
  const total=tick/10,m=partyMinute(total),height=liftPosition(m);
@@ -30,6 +31,9 @@ for(let tick=11700;tick<=18000;tick++){
   assert.equal(away,!available(row,j,total,0));
   if(m>=danceStart&&m<returnStart){
    assert.ok(away&&pose.y>=8&&pose.x<9);
+   assert.ok(pose.z>=1.7&&pose.z<=3.1,'Stay in front of the desks');
+   ranges[id].left=Math.min(ranges[id].left,pose.x);
+   ranges[id].right=Math.max(ranges[id].right,pose.x);
    attendees.add(id);
   }
   if(pose.y>row*4&&pose.y<8){
@@ -53,6 +57,7 @@ for(let tick=11700;tick<=18000;tick++){
 }
 assert.equal(attendees.size,12);
 assert.equal(riders.size,12);
+for(const {left,right} of ranges)assert.ok(left<-6&&right>6,'Visit both ends of the dance floor');
 assert.equal(lastHeight,0);
 `,{assert});
 console.log('PASS: lift rides, midnight party, cleanup, return to stations and five-day cycle.');

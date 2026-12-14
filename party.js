@@ -45,13 +45,22 @@ function drawLift(minute,height){
  box(10.54,height+.27,3.35,1.82,.06,.05,mint);
  for(let i=0;i<3;i++)box(11.72,1+4*i,3.42,.11,.34,.04,Math.abs(height-4*i)<.05?mint:iron);
 }
+// A rounded circuit along the front of the loft, entered from the lift.
+const run=10.96, radius=.65, bend=Math.PI*radius, lap=2*(run+bend);
+function dancePath(distance){
+ if(distance<0)return [run/2-distance,1.76];
+ let s=wrap(distance,lap);
+ const side=s<lap/2?1:-1;
+ if(side<0)s-=lap/2;
+ const a=Math.max(0,s-run)/radius;
+ return [side*(run/2-Math.min(s,run)-radius*Math.sin(a)),2.41-side*radius*Math.cos(a)];
+}
 function partyRobot(row,j,minute,height,time){
  const [start,end]=awayWindow(row,j);
  if(minute<start||minute>end)return false;
  const trip=tripFor(row,j), passenger=2-j%3, id=trip*3+passenger;
  const age=Math.min(minute-start,end-minute);
  const seat=.64+passenger*1.04;
- const target=-6.36+id*1.32;
  let x=10.54,y=height,z=seat,angle=0;
  if(age<20){
   const u=smooth((age-passenger*2)/15);
@@ -61,8 +70,14 @@ function partyRobot(row,j,minute,height,time){
   angle=half*Math.sin(u*Math.PI);
  }else if(age>32){
   const u=smooth((age-32-passenger*2)/24);
-  x=10.54+(target-10.54)*u;
-  z=seat*smooth((x-8.25)/2.29);
+  const lead=10.54-run/2;
+  const travel=u*(lead+(11-id)*lap/12)-lead;
+  const progress=Math.min(1,Math.max(0,(minute-danceStart)/(sweepStart-danceStart)));
+  const turns=progress-Math.sin(progress*Math.PI*2)/12;
+  [x,z]=dancePath(travel+(progress<1?turns*lap:0));
+  // Clear the espresso counter before fanning out to the lift seats.
+  z-=.25*smooth((x-5.9)/1.1);
+  z+=(seat-1.51)*smooth((x-9.45)/1.09);
   angle=-half*Math.sin(u*Math.PI);
   y=8;
  }
@@ -70,14 +85,13 @@ function partyRobot(row,j,minute,height,time){
   const beat=time*6+id;
   const energy=smooth(Math.min(minute-danceStart,sweepStart-minute)/3);
   y+=.52*energy*Math.max(0,Math.sin(beat));
-  angle=.55*energy*Math.sin(beat*.5);
-  x+=.1*energy*Math.sin(beat);
+  angle=energy*(.85*Math.sin(beat*.5)+Math.PI*2*smooth((minute-danceStart-12-id*4)/7));
  }
  if(minute>=sweepStart&&minute<returnStart){
   const stroke=Math.sin(time*6+id)*smooth(Math.min(minute-sweepStart,returnStart-minute)/3);
   x+=.21*stroke;
-  box(x+.51,9.05,.53,.055,1.55,.055,oak,-.16);
-  box(x+.51,8.28,.65,.55,.15,.16,brass);
+  box(x+.51,9.05,z+.28,.055,1.55,.055,oak,-.16);
+  box(x+.51,8.28,z+.4,.55,.15,.16,brass);
  }
  robotBody(x,y,z,angle,time,id);
  return true;
@@ -89,8 +103,8 @@ function partyDecor(minute,time){
  const remaining=(returnStart-minute)/(returnStart-sweepStart);
  for(let i=0;i<110;i++){
   if(!dancing&&(i+1)/110>remaining)continue;
-  const x=-6.7+wrap(i*4.29,15.3);
+  const x=-6.3+wrap(i*4.29,12.7);
   const h=dancing?wrap(i*.67-time*1.7,3.9):0;
-  box(x,8.21+h,wrap(i*.37,1.4)-.7,.086,.026,.11,colors[i%5],h,i,h);
+  box(x,8.21+h,1.48+wrap(i*.37,2),.086,.026,.11,colors[i%5],h,i,h);
  }
 }
