@@ -164,26 +164,6 @@ for(let j=0;j<82;j++){
  part(leaf,x,12.98-random()*(x-5)*.24,3.39,.35,.44,.32,0x527837,random(),random());
 }
 
-function figure(x,z,side,i){
- const coat=[0xb65332,0x28766b,0xd09436,0x536493,0x925b55][i%5];
- const skin=[0xe7ab79,0x9a583c,0xf1ba88,0xc78358][i%4];
- const hair=[0x3d2921,0x241c1b,0x9c4b2e,0x503c32][i%4];
- sphere(x,9.28,z,.72,1.07,.52,coat);
- cyl(x,9.78,z,.21,.24,skin);
- sphere(x,10.09,z,.55,.66,.56,skin);
- sphere(x,10.28,z+side*.05,.61,.47,.61,hair);
- sphere(x,10.12,z+side*.18,.57,.51,.37,hair);
- if(i%3===0)sphere(x,10.47,z+side*.2,.31,.31,.3,hair);
- for(const s of [-1,1]){
-  sphere(x+s*.112,10.12,z-side*.261,.045,.059,.04,iron);
-  sphere(x+s*.33,9.42,z-side*.09,.24,.55,.26,coat);
-  cyl(x+s*.33,9.25,z-side*.34,.19,.52,coat,half);
-  sphere(x+s*.33,9.27,z-side*.62,.2,.16,.25,skin);
-  cyl(x+s*.19,8.88,z-side*.29,.26,.64,iron,half);
-  cyl(x+s*.19,8.61,z-side*.53,.23,.57,iron);
-  sphere(x+s*.19,8.32,z-side*.64,.25,.19,.47,0x352821);
- }
-}
 function table(x,z,w,d){
  box(x,9.16,z,w,.14,d,0xc68a50);
  for(const dx of [-1,1])for(const dz of [-1,1])box(x+dx*(w/2-.13),8.66,z+dz*(d/2-.1),.09,1,.09,oak);
@@ -195,13 +175,13 @@ function chair(x,z,side){
  for(let a=0;a<3;a++)box(x,8.26,z,.81,.08,.07,iron,0,a*1.047);
 }
 for(let i=0;i<5;i++)for(const side of [-1,1]){
- const x=-5.2+i*2.7,z=-side*1.58;
+ const x=deskX(i),z=-side*2.08;
  table(x,z,2.46,1.02);chair(x,z+side*.86,side);
- if(i!== (side===1?0:4))figure(x,z+side*.86,side,i+(side===1?5:0));
+
  box(x,9.43,z,.1,.4,.1,iron);
  box(x,9.74,z,1.23,.76,.09,iron);
  box(x,9.74,z+side*.05,1.12,.65,.025,0x356477);
- for(let j=0;j<6;j++)box(x-.21+random()*.1,9.94-j*.08,z+side*.068,.25+random()*.42,.022,.008,j%2?mint:white);
+
  box(x,9.25,z+side*.34,.78,.05,.21,iron);
  cyl(x+.87,9.36,z,.21,.26,0xffe4bf);cyl(x+.87,9.495,z,.17,.01,0x482514);
  if(i%2===0)plant(x-.94,9.23,z,.43);
@@ -219,11 +199,17 @@ for(let j=0;j<4;j++){
 }
 box(9.56,10.4,-3.16,3.4,2.33,.17,oak);
 box(9.56,10.4,-3.05,3.26,2.2,.1,0xfff6dd);
-for(let j=0;j<7;j++)box(8.36+j*.38,10.72-j%3*.28,-2.98,.3,.31,.04,[0xffb450,0x75baaa,0xe78571][j%3]);
-for(let x of [-11,-6.8,7.56,11])plant(x,8.2,2.46,1.12);
+for(let x of [-11,7.56])plant(x,8.2,2.46,1.12);
 plant(-9,9.23,.6,.52);
-figure(-9.78,1.76,1,0);
-figure(-8.22,-.56,-1,9);
+// Staff entrance and espresso counter along the right wall.
+box(11.67,9.71,0,.15,3,1.64,oak);
+box(11.57,10.17,0,.06,1.66,1.31,0x557985);
+sphere(11.49,9.47,.62,.13,.13,.13,brass);
+box(10.07,8.69,2.56,2.8,1,.92,oak);
+box(10.07,9.23,2.56,2.95,.12,1.03,0xd3b487);
+box(10.6,9.72,2.56,.79,.9,.58,iron);
+box(10.6,10,2.86,.69,.08,.03,warm);
+for(let j=0;j<4;j++)cyl(9.03+j*.29,9.42,2.61,.21,.27,0xffeada);
 
 const services=['Glance','Octavia','Magnum','RabbitMQ','MariaDB','Prometheus','Keystone','Nova','Neutron','Cinder','Swift','Barbican'];
 function machine(x,y,i){
@@ -473,7 +459,13 @@ function workshop(time){
   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
  }
 }
-let elapsed=0,previous=0,paused=false;
+let elapsed=0,previous=0,paused=false,speed=1,officeStart=505;
+const speedButton=document.querySelector('#speed');
+speedButton.onclick=()=>{
+ speed=speed===1?3:speed===3?8:1;
+ speedButton.textContent=speed+'x';
+};
+const clockLabel=document.querySelector('#clock');
 const playButton=document.querySelector('#play');
 playButton.onclick=()=>{
  paused=!paused;
@@ -509,9 +501,10 @@ function requestDraw(){
  if(!scheduled){scheduled=true;requestAnimationFrame(draw)}
 }
 function draw(now){
- if(!paused&&previous)elapsed+=Math.min(.2,(now-previous)/1000);
+ if(!paused&&previous)elapsed+=speed*Math.min(.2,(now-previous)/1000);
  previous=now;
  workshop(elapsed);
+ drawOffice(officeStart+elapsed*6,elapsed);
  scheduled=false;
  if(!actual)actual=goal.slice();
  actual=actual.map((v,i)=>Math.abs(v-goal[i])<.0005?goal[i]:v+(goal[i]-v)*.16);
@@ -557,11 +550,18 @@ canvas.onpointermove=e=>{
  requestDraw();
 };
 const lightButton=document.querySelector('#light');
-lightButton.onclick=()=>{
- const night=lightButton.textContent==='Night';
+let isNight=false;
+function setNight(night){
+ if(isNight===night)return;
+ isNight=night;
  sky.intensity=night?.36:1.32;sky.color.set(night?0x80aaff:0xfff1dd);
  sun.intensity=night?.42:2.1;sun.color.set(night?0x789deb:0xffd1a0);
- lightButton.textContent=night?'Day':'Night';requestDraw();
+ lightButton.textContent=night?'Morning':'Night';
+}
+lightButton.onclick=()=>{
+ const minute=wrap(officeStart+elapsed*6,1440);
+ officeStart+=wrap((isNight?505:1155)-minute,1440);
+ requestDraw();
 };
 const fullButton=document.querySelector('#full');
 fullButton.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
