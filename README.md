@@ -1,6 +1,6 @@
 # Nectar Village 3.0
 
-Open [index.html](./index.html) in a WebGL browser to explore the static three-level diorama. Three.js is bundled locally. Use 1–4 for camera views, drag to orbit, Shift-drag to pan, scroll or pinch to zoom, R to reset and F for fullscreen. The lighting button switches between day and night.
+Open [index.html](./index.html) in a WebGL browser to explore the three-level diorama. Three.js is bundled locally. Use 1-4 for camera views, drag to orbit, Shift-drag to pan, scroll or pinch to zoom, R to reset and F for fullscreen. The lighting button switches between day and night. Pause or resume the workshop with the playback button or Space. Each station receives parcels from its conveyor, processes them and returns them to a reserved gap. Some parcels travel straight through.
 
 ## Classic 2.7
 

@@ -12,16 +12,33 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 const cube=new T.BoxGeometry(), drum=new T.CylinderGeometry(.5,.5,1,20);
 const ball=new T.SphereGeometry(.5,14,10), leaf=new T.IcosahedronGeometry(.5,0);
 const batches=new Map(), pose=new T.Object3D();
+const moving=new Map();
+let dynamic=false;
+const parentMatrix=new T.Matrix4();
+const pivot=new T.Object3D();
+function origin(x=0,y=0,z=0,angle=0){
+ pivot.position.set(x,y,z);
+ pivot.rotation.y=angle;
+ pivot.updateMatrix();
+ parentMatrix.copy(pivot.matrix);
+}
 const iron=0x25343b, steel=0x869294, brass=0xe8a045, copper=0xb6673b, oak=0x99552e;
 const mint='mint',warm='warm', white='white';
 const glow={mint:0x66ffd6,warm:0xffcd78,white:0xfff3c8};
 function part(shape,x,y,z,w,h,d,color,rx=0,ry=0,rz=0){
  const key=shape.id+'-'+(glow[color]?'lit':'matte');
- if(!batches.has(key))batches.set(key,{shape,lit:!!glow[color],items:[]});
+ if(!dynamic&&!batches.has(key))batches.set(key,{shape,lit:!!glow[color],items:[]});
  pose.position.set(x,y,z);
  pose.rotation.set(rx,ry,rz);
  pose.scale.set(w,h,d);
  pose.updateMatrix();
+ if(dynamic){
+  const batch=moving.get(key);
+  pose.matrix.premultiply(parentMatrix);
+  batch.setMatrixAt(batch.count,pose.matrix);
+  batch.setColorAt(batch.count++,tint.set(glow[color]||color));
+  return;
+ }
  batches.get(key).items.push([pose.matrix.clone(),new T.Color(glow[color]||color)]);
 }
 const box=(...args)=>part(cube,...args);
@@ -228,32 +245,14 @@ function machine(x,y,i){
   cyl(x+s*1.17,y+2.5,.35,.08,.12,brass,half);
   cyl(x+s*.91,y+3.19,-1,.17,.74,copper);
  }
- if(i%3===0){
-  for(let j=0;j<5;j++)box(x-.49+j*.25,y+1.61,.46,.11,.47+random()*.55,.07,mint);
- }else if(i%3===1){
+ // Receiving shelf sits immediately below the instrument panel.
+ box(x+.72,y+.59,.84,1.02,.13,.86,steel);
+ box(x+.72,y+.59,1.28,.99,.08,.04,brass);
+ if(i%3===1){
   cyl(x,y+1.62,.45,1.04,.13,steel,half);
   cyl(x,y+1.62,.53,.91,.08,iron,half);
-  for(let j=0;j<4;j++)box(x,y+1.62,.6,.07,.88,.06,steel,0,0,j*Math.PI/4);
   cyl(x,y+1.62,.65,.23,.12,mint,half);
- }else{
-  for(let j=0;j<3;j++)box(x,y+1.32+j*.31,.47,1.1,.14,.09,mint);
  }
-}
-function robot(x,y,z){
- for(const s of [-1,1]){
-  box(x+s*.32,y+.19,z,.24,.35,.83,iron);
-  for(let j=0;j<3;j++)cyl(x+s*.32,y+.18,z+.42,.15,.05,steel,half);
-  cyl(x+s*.5,y+.65,z,.22,.35,brass);
-  box(x+s*.5,y+.54,z+.17,.15,.15,.48,steel);
-  box(x+s*.5,y+.58,z+.4,.22,.22,.13,iron);
- }
- box(x,y+.6,z,.78,.56,.64,0xffa922);
- box(x,y+.65,z+.33,.43,.21,.04,iron);
- box(x,y+.65,z+.36,.29,.05,.02,mint);
- sphere(x,y+1.16,z,1.01,.84,.88,0xffb22a);
- sphere(x,y+1.17,z+.27,.86,.62,.48,0x0e1c23);
- for(const s of [-1,1])sphere(x+s*.17,y+1.18,z+.5,.092,.16,.06,mint);
- cyl(x,y+1.68,z,.03,.29,steel);sphere(x,y+1.85,z,.12,.12,.12,warm);
 }
 for(let row=0;row<2;row++){
  const y=row*4;
@@ -268,17 +267,13 @@ for(let row=0;row<2;row++){
   if(j%2===0)lightAt(x+1,y+3.21,1.68,0x83dfff,19,7);
   cyl(x-1.56,y+1.93,-.43,.16,3.58,copper);
   for(let k=0;k<5;k++)cyl(x-1.56,y+.51+k*.71,-.43,.22,.09,brass);
-  if((j+row)%2===0)robot(x-.4,y+.15,1.44);
+
  }
  for(let j=0;j<91;j++)cyl(-11.27+j*.223,y+.56,2.85,.19,.97,steel,half);
  for(const z of [2.33,3.37])box(-1.2,y+.48,z,20.62,.22,.1,iron);
  for(let j=0;j<14;j++){
   const x=-11.16+j*1.5;
   box(x,y+.3,3.28,.13,.37,.14,brass);
-  if((j+row)%3===0||[0,2,4].some(k=>Math.abs(x-(-10.16+(k+row)*3.46))<.95))continue;
-  box(x,y+.94,2.82,.7,.56,.62,0xcf9051);
-  box(x,y+.95,2.82,.13,.57,.63,0xffdd99);
-  box(x-.17,y+.96,3.14,.2,.13,.01,0xffebbf);
  }
 }
 // Lift shaft and suspended cage.
@@ -300,6 +295,141 @@ for(const {shape,lit,items} of batches.values()){
  scene.add(mesh);
 }
 batches.clear();
+// Reuse instance buffers for moving parts. Only the static model casts cached shadows.
+const tint=new T.Color();
+for(const shape of [cube,drum,ball])for(const lit of [false,true]){
+ const material=lit?new T.MeshBasicMaterial():new T.MeshStandardMaterial({roughness:.62,metalness:.14});
+ const mesh=new T.InstancedMesh(shape,material,1024);
+ mesh.frustumCulled=false;
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ moving.set(shape.id+'-'+(lit?'lit':'matte'),mesh);
+ scene.add(mesh);
+}
+dynamic=true;
+const beltStart=-11.36, beltEnd=8.9, pitch=1.15;
+const stationX=j=>-9.76+j*3.46;
+const pickupX=j=>stationX(j)-.55;
+const wrap=(v,period)=>v-Math.floor(v/period)*period;
+const smooth=v=>T.MathUtils.smoothstep(v,0,1);
+
+// Each second a new slot enters. Six incoming slots are paired with empty
+// slots seven seconds behind them. Four more travel the full length untouched.
+function beltParcel(slot,x){
+ const index=wrap(slot,16);
+ if(index%2===0 && index<12)return x<pickupX(index/2)-1e-8?slot:null;
+ const incoming=wrap(index-7,16);
+ if(incoming<12 && incoming%2===0)return x>=pickupX(incoming/2)-1e-8?slot-7:null;
+ return slot;
+}
+function parcel(id,width=.68){
+ const cardboard=[0xd09456,0xbf7845,0xe2af71][wrap(id,3)];
+ box(0,0,0,width,.56,.58,cardboard);
+ box(0,0,0,width*.18,.57,.59,0xffdd99);
+ for(const side of [-1,1])box(-width*.26,-.02,.3*side,width*.25,.13,.015,0xffebbf);
+}
+function instruments(x,y,i,time,processing){
+ const speed=processing?6:2;
+ if(i%3===0){
+  for(let j=0;j<5;j++){
+   const height=.55+.37*Math.sin(time*speed+i+j*1.4);
+   box(x-.49+j*.25,y+1.13+height/2,.46,.11,height,.07,mint);
+  }
+ }else if(i%3===1){
+  for(let j=0;j<4;j++)box(x,y+1.62,.6,.07,.88,.06,steel,0,0,j*Math.PI/4+time*2);
+ }else{
+  for(let j=0;j<3;j++){
+   const length=.18+wrap(time*speed*.25+j*.33,1);
+   box(x-.58+length/2,y+1.32+j*.31,.47,length,.14,.09,mint);
+  }
+ }
+ const led=Math.floor(time*speed+i)%8;
+ box(x+.99,y+1.05+led*.144,.45,.31,.066,.04,processing?warm:mint);
+ box(x+.72,y+.59,1.31,.44,.065,.025,processing?mint:iron);
+}
+function worker(j,y,time){
+ const home=stationX(j);
+ const arrival=time-(pickupX(j)-beltStart)/pitch;
+ const phase=wrap(arrival-j*2+1e-8/pitch,16);
+ const id=Math.round(arrival-phase);
+ const inbound=phase<2.4, processing=phase>=2.4&&phase<4.6;
+ const carrying=inbound||(phase>=4.6&&phase<7);
+ // Turn towards the dock with the parcel raised, then lower it onto the shelf.
+ const travel=Math.min(phase,7-phase);
+ const turn=smooth((travel-.38)/1.64);
+ const lift=smooth(travel/.38)*smooth((2.4-travel)/.38);
+ const angle=turn*Math.PI;
+ const x=pickupX(j)+1.27*turn;
+ const reach=1.2-.39*turn;
+ const gripY=.935+.36*lift;
+ const approach=smooth((phase-15.55)/.45);
+ const release=smooth((phase-7)/.45);
+ const folded=phase>=7?release*(1-approach):processing?smooth(Math.min(phase-2.4,4.6-phase)/.32):0;
+ const extension=reach-(reach-.53)*folded;
+ instruments(home,y,j+(y?6:0),time,processing);
+ if(processing){
+  origin(home+.72,y+.935,.84);
+  parcel(id);
+ }
+ origin(x,y,1.65,angle);
+ for(const side of [-1,1]){
+  box(side*.32,.34,0,.24,.35,.83,iron);
+  for(let k=0;k<3;k++)cyl(side*.32,.33,-.32+k*.32,.24,.27,steel,0,half);
+  const gap=side*(.414+.1*folded);
+  cyl(gap,.83,0,.22,.35,brass);
+  const rise=gripY-.83;
+  box(gap,.83+rise/2,extension/2,.114,.13,Math.hypot(extension,rise),steel,-Math.atan2(rise,extension));
+  box(gap,gripY,extension,.14,.22,.29,iron);
+  box(gap,gripY+.12,extension,.14,.035,.21,brass);
+ }
+ box(0,.75,0,.78,.56,.64,0xffa922);
+ box(0,.80,.33,.43,.21,.04,iron);
+ box(0,.80,.36,.29,.05,.02,mint);
+ const head=1.34+.024*Math.sin(time*3+j);
+ sphere(0,head,0,1.01,.84,.88,0xffb22a);
+ sphere(0,head+.01,.27,.86,.62,.48,0x0e1c23);
+ for(const side of [-1,1])sphere(side*.17,head+.02,.5,.092,wrap(time+j,4)<.12?.025:.16,.06,mint);
+ cyl(0,head+.52,0,.03,.29,steel);
+ sphere(0,head+.69,0,.12,.12,.12,carrying?mint:warm);
+ if(carrying){
+  origin(x+Math.sin(angle)*reach,y+gripY,1.65+Math.cos(angle)*reach,angle);
+  parcel(id);
+ }
+ origin();
+}
+function workshop(time){
+ for(const mesh of moving.values())mesh.count=0;
+ for(let row=0;row<2;row++){
+  const y=row*4, clock=time+row*3.5;
+  for(let j=0;j<6;j++)worker(j,y,clock);
+  // Painted stripes on the rollers rotate at the surface speed of the belt.
+  for(let j=0;j<91;j++){
+   const angle=clock*pitch/.095+j*.6;
+   if(Math.cos(angle)>0)cyl(-11.27+j*.223+.092*Math.sin(angle),y+.56+.092*Math.cos(angle),2.85,.021,.95,iron,half);
+  }
+  for(let slot=Math.floor(clock)+1;slot>=clock-(beltEnd-beltStart+.34)/pitch;slot--){
+   const x=beltStart+(clock-slot)*pitch;
+   const id=beltParcel(slot,x);
+   if(id===null)continue;
+   const left=Math.max(beltStart,x-.34),right=Math.min(beltEnd,x+.34);
+   if(right<=left)continue;
+   origin((left+right)/2,y+.935,2.85);
+   parcel(id,right-left);
+  }
+  origin();
+ }
+ for(const mesh of moving.values()){
+  mesh.instanceMatrix.needsUpdate=true;
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+ }
+}
+let elapsed=0,previous=0,paused=false;
+const playButton=document.querySelector('#play');
+playButton.onclick=()=>{
+ paused=!paused;
+ playButton.textContent=paused?'Play':'Pause';
+ previous=0;
+ requestDraw();
+};
 const sky=new T.HemisphereLight(0xfff1dd,0x97aabd,1.32);
 const sun=new T.DirectionalLight(0xffd1a0,2.1);
 sun.position.set(-15,26,19);sun.castShadow=true;
@@ -327,7 +457,10 @@ let scheduled=false;
 function requestDraw(){
  if(!scheduled){scheduled=true;requestAnimationFrame(draw)}
 }
-function draw(){
+function draw(now){
+ if(!paused&&previous)elapsed+=Math.min(.2,(now-previous)/1000);
+ previous=now;
+ workshop(elapsed);
  scheduled=false;
  if(!actual)actual=goal.slice();
  actual=actual.map((v,i)=>Math.abs(v-goal[i])<.0005?goal[i]:v+(goal[i]-v)*.16);
@@ -335,7 +468,7 @@ function draw(){
  camera.position.set(x+d*Math.sin(a)*Math.cos(b),y+d*Math.sin(b),z+d*Math.cos(a)*Math.cos(b));
  camera.lookAt(x,y,z);
  renderer.render(scene,camera);
- if(actual.some((v,i)=>v!==goal[i]))requestDraw();
+ if(!paused||actual.some((v,i)=>v!==goal[i]))requestDraw();
 }
 function resize(){
  camera.aspect=innerWidth/innerHeight;
@@ -383,6 +516,7 @@ const fullButton=document.querySelector('#full');
 fullButton.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 window.onkeydown=e=>{
  if(/^[1-4]$/.test(e.key))select(Number(e.key)-1);
+ if(e.code==='Space'&&e.target===document.body){e.preventDefault();playButton.click()}
  if(e.key==='r')select(current);
  if(e.key==='f')fullButton.click();
 };
