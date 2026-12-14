@@ -5,7 +5,10 @@
 <style>
 *{box-sizing:border-box}body{margin:0;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#223344,#0b1420 65%,#060b12);color:#fff6de;font:14px system-ui}
 canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
-body.day{background:linear-gradient(#78bae1,#c0e4f2 42%,#f9e6c3 74%,#dfbf9a)}
+body::before,body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+body::before{background:linear-gradient(#78bae1,#c0e4f2 42%,#f9e6c3 74%,#dfbf9a);opacity:var(--daylight,1)}
+body::after{background:linear-gradient(#454d87,#bb7996 40%,#ffa46f 69%,#754f6f);opacity:var(--twilight,0)}
+header,time,footer{transition:color .5s}
 .day header,.day time,.day footer{color:#17374c}
 header,nav,aside{display:flex;align-items:center;position:fixed;gap:5px}
 header{top:22px;left:3vw;gap:12px;font-size:20px;font-weight:650;letter-spacing:-.6px;pointer-events:none}

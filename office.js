@@ -143,7 +143,6 @@ function drawOffice(total,time){
  const day=Math.floor(total/1440),minute=wrap(total,1440);
  const clock='Day '+(day+1)+'  '+[Math.floor(minute/60),Math.floor(minute%60)].map(n=>String(n).padStart(2,'0')).join(':');
  if(clockLabel.textContent!==clock)clockLabel.textContent=clock;
- setNight(minute>=1050||minute<480);
  let opening=0;
  for(let id=0;id<staffCount;id++){
   const {arrival,finish}=shift(id,day);

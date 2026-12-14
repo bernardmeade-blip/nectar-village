@@ -209,8 +209,8 @@ function cityTexture(night){
  texture.colorSpace=T.SRGBColorSpace;
  return texture;
 }
-const skyline=new T.MeshBasicMaterial();
-const cityViews=[cityTexture(false),cityTexture(true)];
+const skyline=new T.MeshBasicMaterial({map:cityTexture(false)});
+const nightSkyline=new T.MeshBasicMaterial({map:cityTexture(true),transparent:true,depthWrite:false});
 for(let x=-6.5;x<=7;x+=3.25){
  box(x,10.52,-3.3,2.98,3.66,.18,iron);
  const pane=new T.PlaneGeometry(2.79,3.34);
@@ -219,6 +219,9 @@ for(let x=-6.5;x<=7;x+=3.25){
  const windowView=new T.Mesh(pane,skyline);
  windowView.position.set(x,10.515,-3.2);
  scene.add(windowView);
+ const nightView=new T.Mesh(pane,nightSkyline);
+ nightView.position.set(x,10.515,-3.199);
+ scene.add(nightView);
  for(const dx of [-.475,.475])box(x+dx,10.515,-3.16,.06,3.36,.07,iron);
  for(const dy of [-.85,0,.85])box(x,10.515+dy,-3.16,2.81,.06,.07,iron);
 }
@@ -646,6 +649,7 @@ function requestDraw(){
 function draw(now){
  if(!paused&&previous)elapsed+=speed*Math.min(.2,(now-previous)/1000);
  previous=now;
+ updateDaylight(wrap(officeStart+elapsed*6,1440),now);
  workshop(officeStart+elapsed*6);
  drawOffice(officeStart+elapsed*6,elapsed);
  scheduled=false;
@@ -655,7 +659,7 @@ function draw(now){
  camera.position.set(x+d*Math.sin(a)*Math.cos(b),y+d*Math.sin(b),z+d*Math.cos(a)*Math.cos(b));
  camera.lookAt(x,y,z);
  renderer.render(scene,camera);
- if(!paused||actual.some((v,i)=>v!==goal[i]))requestDraw();
+ if(!paused||lightFade||actual.some((v,i)=>v!==goal[i]))requestDraw();
 }
 function resize(){
  camera.aspect=innerWidth/innerHeight;
@@ -693,22 +697,44 @@ canvas.onpointermove=e=>{
  requestDraw();
 };
 const lightButton=document.querySelector('#light');
-let isNight=null;
-function setNight(night){
- if(isNight===night)return;
- isNight=night;
- document.body.classList.toggle('day',!night);
- streetGlow.visible=night;
- streetLight.intensity=night?6:0;
- lantern.material.emissive.set(night?0xffbd58:0);
- skyline.map=cityViews[Number(night)];
- sky.intensity=night?.36:1.85;sky.color.set(night?0x80aaff:0xfff8ed);
- sun.intensity=night?.42:2.65;sun.color.set(night?0x789deb:0xffe3bb);
- lightButton.textContent=night?'Morning':'Night';
+let daylight=null,lightFade=null;
+const daytimeSky=new T.Color(0xfff8ed),daytimeSun=new T.Color(0xffe3bb);
+const amber=new T.Color(0xff8445),rose=new T.Color(0xffac95);
+// Dawn runs from 06:00 to 08:00 and dusk from 17:00 to 19:00.
+function daylightAt(minute){
+ return smooth((minute-360)/120)*smooth((1140-minute)/120);
+}
+function updateDaylight(minute,now){
+ const target=daylightAt(minute);
+ const label=target<.5?'Morning':'Night';
+ if(lightButton.textContent!==label)lightButton.textContent=label;
+ let level=target;
+ if(lightFade){
+  const t=smooth((now-lightFade.start)/3000);
+  level=lightFade.from+(target-lightFade.from)*t;
+  if(t===1)lightFade=null;
+ }
+ if(level===daylight)return;
+ daylight=level;
+ const twilight=4*level*(1-level);
+ document.body.style.setProperty('--daylight',level);
+ document.body.style.setProperty('--twilight',twilight*twilight*.87);
+ document.body.classList.toggle('day',level>.64);
+ nightSkyline.opacity=1-level;
+ skyline.color.set(0xffffff).lerp(rose,twilight*.86);
+ sky.intensity=.36+1.49*level;
+ sky.color.set(0x80aaff).lerp(daytimeSky,level);
+ sun.intensity=.42+2.23*level;
+ sun.color.set(0x789deb).lerp(daytimeSun,level).lerp(amber,twilight*.88);
+ const lamp=smooth((.55-level)/.46);
+ streetGlow.material.opacity=lamp;
+ streetLight.intensity=6*lamp;
+ lantern.material.emissive.set(0xffbd58).multiplyScalar(lamp);
 }
 lightButton.onclick=()=>{
  const minute=wrap(officeStart+elapsed*6,1440);
- officeStart+=wrap((isNight?505:1155)-minute,1440);
+ lightFade={from:daylight??daylightAt(minute),start:performance.now()};
+ officeStart+=wrap((daylightAt(minute)<.5?505:1155)-minute,1440);
  requestDraw();
 };
 const fullButton=document.querySelector('#full');
