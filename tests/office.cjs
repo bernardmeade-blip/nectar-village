@@ -5,7 +5,7 @@ const context = {assert};
 vm.runInNewContext(fs.readFileSync(require.resolve('../office.js'),'utf8') + `
 for(let day=0;day<10;day++){
  const board=new Set();
- for(let id=0;id<10;id++){
+ for(let id=0;id<staffCount;id++){
   const activities=new Set();
   let previous=null;
   for(let tick=5000;tick<11500;tick++){

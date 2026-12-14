@@ -112,7 +112,11 @@ for(let j=0;j<5;j++)for(let k=0;k<65;k++){
  part(leaf,x,-.31+random()*.1,3.54-j*1.72,.75,.7,.67,j%2?0x57433c:0x453739,random(),random());
 }
 for(const y of [0,4,8]){
- box(0,y,0,24,.28,7.2,0x444447);
+ if(y===0)box(0,y,0,24,.28,7.2,0x444447);
+ else{
+  box(-1.32,y,0,21.36,.28,7.2,0x444447);
+  box(10.68,y,-1.8,2.64,.28,3.6,0x444447);
+ }
  box(0,y,3.62,24,.26,.12,iron);
  box(0,y+.11,3.69,24,.036,.04,steel);
  for(let x=-11.8;x<12;x+=.66)cyl(x,y,3.7,.054,.04,steel,half);
@@ -121,7 +125,13 @@ for(const side of [-1,1]){
  box(side*11.89,4,0,.25,8,7.2,0x3b3938);
  for(let j=0;j<21;j++)for(let k=0;k<13;k++)
   part(leaf,side*11.98,.1+j*.38,-3.35+k*.55,.47,.62,.84,[0x57483e,0x473d39,0x695343][k%3],random(),random());
- brickWall(side*11.87,8.1,-.2,6.7,4.8,true);
+ if(side<0)brickWall(-11.87,8.1,-.2,6.7,4.8,true);
+ else{
+  brickWall(11.87,8.1,-2.22,2.66,4.8,true);
+  brickWall(11.87,8.1,2.02,2.26,4.8,true);
+  brickWall(11.87,11.2,0,1.78,1.7,true);
+  box(12.21,8.08,0,.78,.24,1.82,steel);
+ }
 }
 // A narrow pavement continues around the exposed brick end of the office.
 box(-12.99,8,0,2.12,.31,7.2,0x595350);
@@ -141,7 +151,7 @@ sphere(-13,11.47,2.48,.47,.32,.47,iron);
 halo(-13,11.1,2.73,0xffac41,2.6);
 lightAt(-13,10.95,2.85,0xffae55,6,4);
 // Loft office with an open front, timber trusses and individual window panes.
-for(let i=0;i<23;i++)box(0,8.16,-3.34+i*.305,23.65,.065,.298,[0xca8954,0xb47246,0xd39560][i%3]);
+for(let i=0;i<23;i++)box(i<11?0:-1.24,8.16,-3.34+i*.305,i<11?23.65:21.17,.065,.298,[0xca8954,0xb47246,0xd39560][i%3]);
 brickWall(0,8.1,-3.51,23.8,4.8);
 for(let x=-6.5;x<=7;x+=3.25){
  box(x,10.52,-3.3,2.98,3.66,.18,iron);
@@ -174,7 +184,8 @@ function chair(x,z,side){
  box(x,9.19,z+side*.31,.71,.79,.12,0x41675d);
  for(let a=0;a<3;a++)box(x,8.26,z,.81,.08,.07,iron,0,a*1.047);
 }
-for(let i=0;i<5;i++)for(const side of [-1,1]){
+for(let i=0;i<staffCount;i++){
+ const side=i<4?1:-1;
  const x=deskX(i),z=-side*2.08;
  table(x,z,2.46,1.02);chair(x,z+side*.86,side);
 
@@ -199,17 +210,14 @@ for(let j=0;j<4;j++){
 }
 box(9.56,10.4,-3.16,3.4,2.33,.17,oak);
 box(9.56,10.4,-3.05,3.26,2.2,.1,0xfff6dd);
-for(let x of [-11,7.56])plant(x,8.2,2.46,1.12);
+for(let x of [-11])plant(x,8.2,2.46,1.12);
 plant(-9,9.23,.6,.52);
 // Staff entrance and espresso counter along the right wall.
-box(11.67,9.71,0,.15,3,1.64,oak);
-box(11.57,10.17,0,.06,1.66,1.31,0x557985);
-sphere(11.49,9.47,.62,.13,.13,.13,brass);
-box(10.07,8.69,2.56,2.8,1,.92,oak);
-box(10.07,9.23,2.56,2.95,.12,1.03,0xd3b487);
-box(10.6,9.72,2.56,.79,.9,.58,iron);
-box(10.6,10,2.86,.69,.08,.03,warm);
-for(let j=0;j<4;j++)cyl(9.03+j*.29,9.42,2.61,.21,.27,0xffeada);
+box(8.2,8.69,2.72,2.13,1,.92,oak);
+box(8.2,9.23,2.72,2.21,.12,1.03,0xd3b487);
+box(8.68,9.72,2.72,.79,.9,.58,iron);
+box(8.68,10,3.02,.69,.08,.03,warm);
+for(let j=0;j<3;j++)cyl(7.36+j*.29,9.42,2.77,.21,.27,0xffeada);
 
 const services=['Glance','Octavia','Magnum','RabbitMQ','MariaDB','Prometheus','Keystone','Nova','Neutron','Cinder','Swift','Barbican'];
 function machine(x,y,i){
@@ -262,17 +270,10 @@ for(let row=0;row<2;row++){
   box(x,y+.3,3.28,.13,.37,.14,brass);
  }
 }
-// Lift shaft and suspended cage.
-for(let x of [9.54,11.54])for(let z of [-.5,2.8])box(x,4.05,z,.16,7.92,.16,steel);
-for(let x of [10.14,10.94])cyl(x,6.96,1.2,.046,2.12,brass);
-for(let y of [3.5,5.94])box(10.54,y,1.21,2,.22,3.16,brass);
-for(let j=0;j<5;j++)box(9.58+j*.48,4.72,2.74,.06,2.39,.06,iron);
-box(10.54,5.76,2.69,1.75,.1,.12,warm);
-lightAt(10.54,5.28,2,0xff9335,9,4);
-halo(10.54,5.71,2.9,0xff982d,2);
-const glass=new T.Mesh(new T.BoxGeometry(1.91,2.22,3),new T.MeshStandardMaterial({color:0x86d7e5,transparent:true,opacity:.22}));
-glass.position.set(10.54,4.72,1.2);scene.add(glass);
-
+// Open landings to the left, glass on the front of the moving car.
+for(const x of [9.48,11.57])for(const z of [.09,3.31])box(x,4,z,.12,8,.12,steel);
+const glass=new T.Mesh(new T.BoxGeometry(2,2.29,.04),new T.MeshStandardMaterial({color:0x86d7e5,transparent:true,opacity:.24}));
+scene.add(glass);
 for(const {shape,lit,items} of batches.values()){
  const material=lit?new T.MeshBasicMaterial():new T.MeshStandardMaterial({roughness:.72,metalness:.12});
  const mesh=new T.InstancedMesh(shape,material,items.length);
@@ -347,6 +348,8 @@ function stationVisits(clock,row){
   const goodbye=deadline-(start+cycle*16)-.46;
   const duration=goodbye+1.06;
   if(age<0||age>=duration)continue;
+  const meetingStart=(clock-row*3.5-age)*5;
+  if(!available(row,guest,meetingStart,duration*5)||!available(row,host,meetingStart,duration*5))continue;
   const progress=smooth(Math.min(age,duration-age)/1.06);
   const facing=smooth(Math.min(age,duration-age)/.46);
   const distance=pickupX(guest)-pickupX(host)-1.68;
@@ -367,12 +370,19 @@ function stationVisits(clock,row){
 function exchange(left,y,beat,guestSpeaks){
  const speaker=left+(guestSpeaks?1.68:0);
  const pulse=wrap(beat,1);
- // A mint pulse travels from the speaking robot to the other antenna.
- for(let k=1;k<16;k++){
-  const u=k/16;
-  const lit=Math.abs((guestSpeaks?1-u:u)-pulse)<.13;
-  const height=y+2.03+Math.sin(u*Math.PI)*.2;
-  sphere(left+1.68*u,height,1.65,.085,lit?.1:.042,.05,lit?white:mint);
+ // The forked discharge changes shape several times during each reply.
+ const flicker=Math.floor(beat*15);
+ let last=0;
+ for(let k=1;k<=12;k++){
+  const height=k===12?0:.13*Math.sin(k*2.7+flicker)+.11*Math.sin(k*4.7-flicker);
+  const span=Math.hypot(.14,height-last);
+  const slope=Math.atan2(height-last,.14);
+  const x=left+(k-.5)*.14;
+  const mid=y+2.03+(height+last)/2;
+  box(x,mid,1.65,span+.035,.074,.05,mint,0,0,slope);
+  box(x,mid,1.687,span+.023,.03,.025,white,0,0,slope);
+  if(k===6)box(x,mid+.1,1.65,.32,.035,.03,mint,0,0,.8);
+  last=height;
  }
  const top=y+2.65+.04*Math.sin(beat*Math.PI*2);
  box(speaker,top,1.68,.84,.36,.064,white);
@@ -387,6 +397,11 @@ function worker(j,y,time,visit){
  const arrival=time-(pickupX(j)-beltStart)/pitch;
  const phase=wrap(arrival-j*2+1e-8/pitch,16);
  const id=Math.round(arrival-phase);
+ if(!available(y/4,j,(time-phase-y/4*3.5)*5,35)){
+  instruments(home,y,j+(y?6:0),time,false);
+  robotBody(pickupX(j),y,1.65,0,time,j);
+  return;
+ }
  const inbound=phase<2.4, processing=phase>=2.4&&phase<4.6;
  const carrying=inbound||(phase>=4.6&&phase<7);
  // Turn towards the dock with the parcel raised, then lower it onto the shelf.
@@ -406,7 +421,15 @@ function worker(j,y,time,visit){
   origin(home+.72,y+.935,.84);
   parcel(id);
  }
- origin(x,y,1.65,angle);
+ robotBody(x,y,1.65,angle,time,j,folded,gripY,extension,carrying,visit?.nod??0);
+ if(carrying){
+  origin(x+Math.sin(angle)*reach,y+gripY,1.65+Math.cos(angle)*reach,angle);
+  parcel(id);
+  origin();
+ }
+}
+function robotBody(x,y,z,angle,time,j,folded=1,gripY=.935,extension=.53,carrying=false,nod=0){
+ origin(x,y,z,angle);
  for(const side of [-1,1]){
   box(side*.32,.34,0,.24,.35,.83,iron);
   for(let k=0;k<3;k++)cyl(side*.32,.33,-.32+k*.32,.24,.27,steel,0,half);
@@ -420,24 +443,28 @@ function worker(j,y,time,visit){
  box(0,.75,0,.78,.56,.64,0xffa922);
  box(0,.80,.33,.43,.21,.04,iron);
  box(0,.80,.36,.29,.05,.02,mint);
- const head=1.34+.024*Math.sin(time*3+j)+(visit?.nod??0);
+ const head=1.34+.024*Math.sin(time*3+j)+nod;
  sphere(0,head,0,1.01,.84,.88,0xffb22a);
  sphere(0,head+.01,.27,.86,.62,.48,0x0e1c23);
  for(const side of [-1,1])sphere(side*.17,head+.02,.5,.092,wrap(time+j,4)<.12?.025:.16,.06,mint);
  cyl(0,head+.52,0,.03,.29,steel);
  sphere(0,head+.69,0,.12,.12,.12,carrying?mint:warm);
- if(carrying){
-  origin(x+Math.sin(angle)*reach,y+gripY,1.65+Math.cos(angle)*reach,angle);
-  parcel(id);
- }
  origin();
 }
-function workshop(time){
+function workshop(total){
+ const time=total/5;
+ const minute=partyMinute(total);
+ const height=liftPosition(minute);
  for(const mesh of moving.values())mesh.count=0;
+ drawLift(minute,height);
+ partyDecor(minute,time);
  for(let row=0;row<2;row++){
   const y=row*4, clock=time+row*3.5;
   const visits=stationVisits(clock,row);
-  for(let j=0;j<6;j++)worker(j,y,clock,visits.get(j));
+  for(let j=0;j<6;j++){
+   if(partyRobot(row,j,minute,height,time))instruments(stationX(j),y,j+row*6,clock,false);
+   else worker(j,y,clock,visits.get(j));
+  }
   // Painted stripes on the rollers rotate at the surface speed of the belt.
   for(let j=0;j<91;j++){
    const angle=clock*pitch/.095+j*.6;
@@ -445,7 +472,14 @@ function workshop(time){
   }
   for(let slot=Math.floor(clock)+1;slot>=clock-(beltEnd-beltStart+.34)/pitch;slot--){
    const x=beltStart+(clock-slot)*pitch;
-   const id=beltParcel(slot,x);
+   let id=beltParcel(slot,x);
+   const index=wrap(slot,16);
+   const input=index%2===0?index:wrap(index-7,16);
+   if(input<12){
+    const incomingSlot=index%2===0?slot:slot-7;
+    const pickup=(incomingSlot+(pickupX(input/2)-beltStart)/pitch-row*3.5)*5;
+    if(!available(row,input/2,pickup,35))id=index%2===0?slot:null;
+   }
    if(id===null)continue;
    const left=Math.max(beltStart,x-.34),right=Math.min(beltEnd,x+.34);
    if(right<=left)continue;
@@ -503,7 +537,7 @@ function requestDraw(){
 function draw(now){
  if(!paused&&previous)elapsed+=speed*Math.min(.2,(now-previous)/1000);
  previous=now;
- workshop(elapsed);
+ workshop(officeStart+elapsed*6);
  drawOffice(officeStart+elapsed*6,elapsed);
  scheduled=false;
  if(!actual)actual=goal.slice();

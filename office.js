@@ -1,19 +1,20 @@
 'use strict';
 
-const deskX=i=>-5.2+(i%5)*2.7;
-const door=[11.3,0];
+const staffCount=9;
+const deskX=i=>-5.2+(i<4?i+.5:i-4)*2.7;
+const door=[12.27,0];
 const routeCache=new Map();
 
 // Walk along the centre aisle, entering each seat from its open side.
 function routeFor(id,place,slot){
  const key=[id,place,slot].join('/');
  if(routeCache.has(key))return routeCache.get(key);
- const x=deskX(id),z=id<5?-1.22:1.22;
+ const x=deskX(id),z=id<4?-1.22:1.22;
  const points=[[x,z],[x+.67,z],[x+.67,0]];
  let angle=0;
  if(place==='door')points.push(door);
  if(place==='coffee'){
-  const counter=9.04+slot*1.04;
+  const counter=7.63+slot*1.04;
   points.push([counter,0],[counter,1.48]);
   angle=slot===0?1.15:-1.15;
  }
@@ -37,22 +38,26 @@ function routeFor(id,place,slot){
  return route;
 }
 
-function staffPose(id,day,minute){
- const rank=(id*3+day*7)%10;
+function shift(id,day){
+ const rank=(id*4+day*7)%staffCount;
  const arrival=510+rank*5;
- const late=day%3===0&&id===day%10;
- const finish=late?1130:990+(rank*7%10)*5;
+ const late=day%3===0&&id===day%staffCount;
+ const finish=late?1130:990+(rank*7%staffCount)*5;
+ return {arrival,finish};
+}
+function staffPose(id,day,minute){
+ const {arrival,finish}=shift(id,day);
  if(minute<arrival||minute>=finish)return null;
- const desk={x:deskX(id),z:id<5?-1.22:1.22,angle:id<5?Math.PI:0,activity:'work'};
- const order=(id+day)%10;
- const group=Math.floor(order/4);
+ const desk={x:deskX(id),z:id<4?-1.22:1.22,angle:id<4?Math.PI:0,activity:'work'};
+ const order=(id+day)%staffCount;
+ const group=Math.floor(order/3);
  const meeting=706+group*57;
  const coffee=575+Math.floor(order/2)*39+order%2*4;
- const boardSlot=(id+day*3)%10;
+ const boardSlot=(id+day*3)%staffCount;
  const events=[
   ['door',0,arrival,arrival+18],
   ['coffee',order%2,coffee,coffee+39],
-  ['meeting',order%4,meeting+order%4*3,meeting+55-order%4*3],
+  ['meeting',order%3,meeting+order%3*3,meeting+55-order%3*3],
   ['door',0,finish-18,finish]
  ];
  if(boardSlot<4)events.push(['board',boardSlot,910+boardSlot*4,971-boardSlot*4]);
@@ -128,7 +133,7 @@ function person(id,pose,time){
    cyl(.23,handY+.175,handZ,.19,.01,0x492317);
   }
  }
- if((activity==='meeting'||activity==='coffee')&&Math.floor(time*1.25)%(activity==='coffee'?2:4)===slot){
+ if((activity==='meeting'||activity==='coffee')&&Math.floor(time*1.25)%(activity==='coffee'?2:3)===slot){
   box(0,head+.72,0,.72,.32,.12,white);
   for(let j=-1;j<=1;j++)sphere(j*.17,head+.72+.04*Math.sin(time*9+j),0,.09,.09,.15,iron);
  }
@@ -136,15 +141,26 @@ function person(id,pose,time){
 }
 function drawOffice(total,time){
  const day=Math.floor(total/1440),minute=wrap(total,1440);
- const clock=[Math.floor(minute/60),Math.floor(minute%60)].map(n=>String(n).padStart(2,'0')).join(':');
+ const clock='Day '+(day+1)+'  '+[Math.floor(minute/60),Math.floor(minute%60)].map(n=>String(n).padStart(2,'0')).join(':');
  if(clockLabel.textContent!==clock)clockLabel.textContent=clock;
  setNight(minute>=1050||minute<480);
- for(let id=0;id<10;id++){
+ let opening=0;
+ for(let id=0;id<staffCount;id++){
+  const {arrival,finish}=shift(id,day);
+  const fromDoor=Math.min(Math.abs(minute-arrival-1),Math.abs(minute-finish+1));
+  opening=Math.max(opening,1-smooth((fromDoor-1.2)/1.8));
+ }
+ // Glazed sliding door, recessed into the right wall when open.
+ const doorZ=opening*1.85;
+ box(11.71,9.71,doorZ,.15,3,1.78,oak);
+ box(11.62,10.17,doorZ,.06,1.66,1.31,0x557985);
+ sphere(11.54,9.47,doorZ-.62,.13,.13,.13,brass);
+ for(let id=0;id<staffCount;id++){
   const pose=staffPose(id,day,minute);
   if(!pose)continue;
   person(id,pose,time);
   if(pose.activity==='work'){
-   const side=id<5?1:-1;
+   const side=id<4?1:-1;
    for(let line=0;line<6;line++){
     const width=.24+.42*wrap(time*.57+id*.39+line*.63,1);
     box(pose.x-.42+width/2,9.94-line*.08,-side*2.012,width,.022,.008,line%2?mint:white);
