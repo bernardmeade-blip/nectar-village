@@ -346,7 +346,57 @@ function instruments(x,y,i,time,processing){
  box(x+.99,y+1.05+led*.144,.45,.31,.066,.04,processing?warm:mint);
  box(x+.72,y+.59,1.31,.44,.065,.025,processing?mint:iron);
 }
-function worker(j,y,time){
+// Neighbours finish their transfers about five seconds apart. Use only the
+// overlap between their idle periods, including time to retract the grippers.
+const pickupTime=j=>(pickupX(j)-beltStart)/pitch+j*2;
+function stationVisits(clock,row){
+ const visits=new Map();
+ for(let guest=1;guest<6;guest++){
+  const host=guest-1;
+  const start=pickupTime(guest)+7.55;
+  const cycle=Math.floor((clock-start)/16);
+  if(wrap(cycle+guest+row,2)!==0)continue;
+  const age=clock-start-cycle*16;
+  const deadline=pickupTime(host)+15.45+cycle*16;
+  const goodbye=deadline-(start+cycle*16)-.46;
+  const duration=goodbye+1.06;
+  if(age<0||age>=duration)continue;
+  const progress=smooth(Math.min(age,duration-age)/1.06);
+  const facing=smooth(Math.min(age,duration-age)/.46);
+  const distance=pickupX(guest)-pickupX(host)-1.68;
+  const talking=age>=1.06&&age<goodbye;
+  const beat=2*(age-1.06)/(goodbye-1.06);
+  const guestSpeaks=Math.floor(beat)%2===0;
+  const nod=talking?.07*Math.sin(beat*Math.PI*4):0;
+  visits.set(guest,{offset:-distance*progress,angle:-1.03*facing,nod:guestSpeaks?nod:0});
+  // The host turns back to the belt while the visitor drives home.
+  if(age<goodbye+.46){
+   const hostFacing=Math.min(facing,smooth((goodbye+.46-age)/.46));
+   visits.set(host,{offset:0,angle:1.03*hostFacing,nod:guestSpeaks?0:nod});
+  }
+  if(talking)exchange(pickupX(host),row*4,beat,guestSpeaks);
+ }
+ return visits;
+}
+function exchange(left,y,beat,guestSpeaks){
+ const speaker=left+(guestSpeaks?1.68:0);
+ const pulse=wrap(beat,1);
+ // A mint pulse travels from the speaking robot to the other antenna.
+ for(let k=1;k<16;k++){
+  const u=k/16;
+  const lit=Math.abs((guestSpeaks?1-u:u)-pulse)<.13;
+  const height=y+2.03+Math.sin(u*Math.PI)*.2;
+  sphere(left+1.68*u,height,1.65,.085,lit?.1:.042,.05,lit?white:mint);
+ }
+ const top=y+2.65+.04*Math.sin(beat*Math.PI*2);
+ box(speaker,top,1.68,.84,.36,.064,white);
+ box(speaker-.13,top-.21,1.68,.13,.12,.06,white);
+ for(let i=0;i<3;i++){
+  const hop=Math.max(0,Math.sin(pulse*Math.PI*2-i*.98))*.067;
+  sphere(speaker+(i-1)*.2,top+hop,1.725,.094,.094,.094,iron);
+ }
+}
+function worker(j,y,time,visit){
  const home=stationX(j);
  const arrival=time-(pickupX(j)-beltStart)/pitch;
  const phase=wrap(arrival-j*2+1e-8/pitch,16);
@@ -357,8 +407,8 @@ function worker(j,y,time){
  const travel=Math.min(phase,7-phase);
  const turn=smooth((travel-.38)/1.64);
  const lift=smooth(travel/.38)*smooth((2.4-travel)/.38);
- const angle=turn*Math.PI;
- const x=pickupX(j)+1.27*turn;
+ const angle=visit?visit.angle:turn*Math.PI;
+ const x=pickupX(j)+1.27*turn+(visit?.offset??0);
  const reach=1.2-.39*turn;
  const gripY=.935+.36*lift;
  const approach=smooth((phase-15.55)/.45);
@@ -384,7 +434,7 @@ function worker(j,y,time){
  box(0,.75,0,.78,.56,.64,0xffa922);
  box(0,.80,.33,.43,.21,.04,iron);
  box(0,.80,.36,.29,.05,.02,mint);
- const head=1.34+.024*Math.sin(time*3+j);
+ const head=1.34+.024*Math.sin(time*3+j)+(visit?.nod??0);
  sphere(0,head,0,1.01,.84,.88,0xffb22a);
  sphere(0,head+.01,.27,.86,.62,.48,0x0e1c23);
  for(const side of [-1,1])sphere(side*.17,head+.02,.5,.092,wrap(time+j,4)<.12?.025:.16,.06,mint);
@@ -400,7 +450,8 @@ function workshop(time){
  for(const mesh of moving.values())mesh.count=0;
  for(let row=0;row<2;row++){
   const y=row*4, clock=time+row*3.5;
-  for(let j=0;j<6;j++)worker(j,y,clock);
+  const visits=stationVisits(clock,row);
+  for(let j=0;j<6;j++)worker(j,y,clock,visits.get(j));
   // Painted stripes on the rollers rotate at the surface speed of the belt.
   for(let j=0;j<91;j++){
    const angle=clock*pitch/.095+j*.6;
