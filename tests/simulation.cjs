@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync(require('node:path').join(__dirname, '../index.html'), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const source = fs.readFileSync(require('node:path').join(__dirname, '../classic.html'), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
 let depth = 0;
 const context = new Proxy({
   createRadialGradient() { return { addColorStop() {} }; },

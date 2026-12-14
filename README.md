@@ -1,10 +1,14 @@
-# Nectar Village
+# Nectar Village 3.0
+
+Open [index.html](./index.html) in a WebGL browser to explore the static three-level diorama. Three.js is bundled locally. Use 1�4 for camera views, drag to orbit, Shift-drag to pan, scroll or pinch to zoom, R to reset and F for fullscreen. The lighting button switches between day and night.
+
+## Classic 2.7
 
 A self-contained HTML5 Canvas pixel-art animation depicting an office floor above an underground OpenStack and cloud services layer.
 
 ## Running Locally
 
-Open [`index.html`](./index.html) directly in any modern web browser—no build step or external dependencies required.
+Open [`classic.html`](./classic.html) directly in any modern web browser—no build step or external dependencies required.
 
 ## What's Inside
 
